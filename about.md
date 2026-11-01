@@ -24,12 +24,12 @@ When I feel certain, I channel [Thích Nhất Hạnh](https://en.wikipedia.org/w
 <!-- I care what people think when I'm not skillful, but I fix mistakes than avoid making them.
 I try not to confuse *caring* with *fearing* what others think. -->
 
-A few things about me:
+<!-- A few things about me:
 - I play a lot of guitar these days
 - I played upright with [Balto](https://www.baltotheband.com/) and [Hip Hatchet](https://hiphatchet.bandcamp.com)
 <!-- - Morning person -->
-- I play a bit of drums
-- I like sailing, windsurfing, and skiing, and I am a PADI Divemaster
+<!-- - I play a bit of drums
+- I like sailing, windsurfing, and skiing, and I am a PADI Divemaster --> -->
 <!-- - Can't surf -->
 <!-- - Can swim -->
 

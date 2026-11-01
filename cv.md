@@ -4,8 +4,9 @@ title: Curriculum Vitae
 permalink: /cv/
 ---
 
-Engineering leader and expert in AI, automation, and technical operations.
-Experience in large scale design, manufacturing, supply chain, and quality from Tesla Model 3 ramp though Optimus and Cybercab. 
+I currently lead Design Technology at Tesla.  I am responsible for all engineering software tools.
+
+I previously ran Tesla's global quality inspection and material flow vision platforms. 
 
 I'm grateful to my mentors, [Jérôme Guillen](https://en.wikipedia.org/wiki/Jérôme_Guillen), [Lars Moravy](https://x.com/larsmoravy?lang=en), [David Lau](https://www.youtube.com/watch?v=ywe_MGd7ZbI&themeRefresh=1), [Sascha Zhand](https://www.logitech.com/en-us/about/leadership/sascha-zahnd.html?srsltid=AfmBOor8As9bANdh2x4RG0kDiCSIC9M_f7SSueftRfKZUkrGyv8qCyZ9), and [Michael Zavlanos](https://mems.duke.edu/people/michael-zavlanos/).
 
