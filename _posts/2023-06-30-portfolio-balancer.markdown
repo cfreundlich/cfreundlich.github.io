@@ -5,6 +5,8 @@ date:  2023-06-29 12:36:57 -0800
 toc: true
 ---
 
+*Updated January 2027: Portfolio Balancer now connects to IBKR directly, takes taxes and margin into account, and drafts the orders for you.*
+
 Today, common investors have access to a complete set of investing tools. In this blog post, I will promote a fundamentals-based approach to using these existing tools, and I will introduce a new tool that will help individual investors execute it.
 
 ## Introduction
@@ -22,7 +24,7 @@ Margin trading benefits from a tax code that is rigged in favor of the rich: Int
 
 Please note that the product described in this post works for unleveraged brokerage accounts as well. Users are also free to maintain the moral high ground and leverage your assets with margin accounts and not deduct the interest, if they feel uncomfortable.
 
-In the context of this post, leveraging what you have and plowing the margins into these low-risk strategies is a multiplier for long-term returns. That is the only benefit.  The cost is the risk of a margin call. I recommend starting very slow with margin trading, borrowing no more than 20% of your assets. This will provide a large enough cushion to avoid a margin call in even an apocalyptic scenario, but talk to a fiduciary certified financial advisor (which I am not) if you have questions.
+In the context of this post, leveraging what you have and plowing the margins into these low-risk strategies is a multiplier for long-term returns. That is the only benefit.  The cost is the risk of a margin call. I recommend starting very slow with margin trading, borrowing no more than 20% of your assets. You set your own limit in the software, and it will not suggest borrowing past it. This will provide a large enough cushion to avoid a margin call in even an apocalyptic scenario, but talk to a fiduciary certified financial advisor (which I am not) if you have questions.
 
 For me, I am by no means ultra-wealthy, but I am happy with [IBKR's low cost margin trading accounts](https://www.interactivebrokers.com/en/index.php?f=44427&gclid=EAIaIQobChMIicWVrfru_wIVJQ2tBh2P6gkyEAAYASAAEgI6FPD_BwE).
 IBKR offers the cheapest margin rates I could find (IBKR does not pay me anything to promote their products).
@@ -48,7 +50,7 @@ For example, one may want to target 10% allocation to each of these ten ETFs:
   1. VDC - Vanguard Consumer Staples ETF
   1. VHT - Vanguard Health Care ETF
   1. VIS - Vanguard Industrials ETF
-  1. VNQ - Vanguard Industrials ETF
+  1. VNQ - Vanguard Real Estate ETF
   1. VOX - Vanguard Communication Services ETF
   1. VPU - Vanguard Utilities ETF
   1. VSMAX - Vanguard Small-Cap Index Fund Admiral Shares
@@ -56,24 +58,27 @@ For example, one may want to target 10% allocation to each of these ten ETFs:
 The list above is by no means complete (notably, it lacks exposure to emerging markets or any fixed income), but if you inspect the distribution of assets in a target date retirement fund, you will notice less diversity in equity markets than the list of ten that I proposed above.  
  
 ### Rebalancing Toward the Target
-The software assumes the user has very recently downloaded their current portfolio positions as a CSV file. Then, the user has two options for how they want to software to suggest trades that would rebalance their portfolio toward a target of equal distribution of assets: 'Hard Rebalance' and 'Try to Never Sell.'
+The software reads your current positions from your broker. Then, there are three options for how it suggests trades that would rebalance your portfolio toward the target: 'Hard Rebalance,' 'Try to Avoid Selling,' and 'Tax Budget.'
 
 ### Hard Rebalance
-The 'Hard Rebalance' strategy suggests buying assets that have depreciated (or not appreciated as fast as other assets) and selling assets that have appreciated more than others, bringing your portfolio to a perfectly equal value distribution across assets, despite potential tax liabilities if there were unrealized gains.  The value of each asset afte rebalancing will be equal to the total value of the portfolio before rebalancing, plus the additional investment if any, divided by the total number of assets in the portfolio.
+The 'Hard Rebalance' strategy suggests buying assets that have depreciated (or not appreciated as fast as other assets) and selling assets that have appreciated more than others, bringing your portfolio to a perfectly equal value distribution across assets, despite potential tax liabilities if there were unrealized gains.  The value of each asset after rebalancing will be equal to the total value of the portfolio before rebalancing, plus the additional investment if any, divided by the total number of assets in the portfolio.
 
-### Try to Never Sell
-The 'Try to Never Sell' strategy will only buy assets that have depreciated (or not appreciated as fast as other assets), approaching the target distribution without realizing gains tax. It may not lead to a completely equalized portfolio distribution, but it avoids potential tax implications of the hard rebalance. 
+### Try to Avoid Selling
+The 'Try to Avoid Selling' strategy will only buy assets that have depreciated (or not appreciated as fast as other assets), approaching the target distribution without realizing gains tax. It may not lead to a completely equalized portfolio distribution, but it avoids potential tax implications of the hard rebalance. 
 
 One way to think of this strategy is that it raises the floor of your portfolio, buying low incrementally.  The implementation in the code uses a MinHeap to execute the flood fill. 
 
+### Tax Budget
+The 'Tax Budget' strategy sits between the other two. It sells some of what has grown past its target and buys whatever has fallen furthest behind, but it stops once the gains use up your capital losses from earlier years. It starts with the assets that cost the least tax per dollar sold, which moves the most money for the same tax. Repeat it every year, and you move toward the target with little or no tax.
+
 #### Remark: Convex Optimization
-The flood fill algorithm used by this strategy solves a convex optimization problem.
+The flood fill algorithm used by 'Try to Avoid Selling' solves a convex optimization problem.
 
 We want to change the value of each by executing trades.  Let *x<sub>i</sub>* denote the amount we change the *i-th* asset, and *n* denote the number of assets in the portfolio. Let *c* denote the amount cash the investor wants to add (or subtract if withdraw). Then *x<sub>1</sub> + ... + x<sub>n</sub>=c* constrains our choice not to over- or under-spend. Let *v* denote the total initial value of the portfolio and *p<sub>i</sub>* the initial value of the *i-th* asset, so that *p<sub>1</sub> + ... + p<sub>n</sub>=v*. Then, we desire that
 
 *x<sub>i</sub> = (v+c)/n - p<sub>i</sub>*.
 
-This is exactly what is done in 'Hard Rebalance' strategy. However, constraining the strategy to only execute buy transactions, as in the 'Try to Never Sell' strategy, means that all *x<sub>i</sub>* must be nonnegative. One can easily verify that if *(v+c)/n < p<sub>i</sub>*, the target cannot be met.
+This is exactly what is done in 'Hard Rebalance' strategy. However, constraining the strategy to only execute buy transactions, as in the 'Try to Avoid Selling' strategy, means that all *x<sub>i</sub>* must be nonnegative. One can easily verify that if *(v+c)/n < p<sub>i</sub>*, the target cannot be met.
 
 We can try to approximately solve the system by casting the problem as convex optimization:
 
@@ -84,9 +89,9 @@ s.t. *x<sub>1</sub> + ... + x<sub>n</sub>=c*,
 Where the vector *b* has *i*-th entry equal to *(v+c)/n - p<sub>i</sub>* and *\|.\|* is any norm.
 
 ### Providing flexibility by factoring in Deposits and Withdrawals
-A key feature of both strategies supported by the Portfolio Balancer is that they offer users the flexibility to specify an amount of cash they wish to invest or withdraw, allowing the software to reallocate funds accordingly. 
+You can tell the software how much cash you wish to invest, and it will reallocate funds accordingly. You can also borrow on margin, in which case it estimates the interest. To withdraw cash, use one of the first two strategies. 
 
-An interesting behavior of the 'Try to Never Sell' strategy is that if you give the cash option a negative sign when invoking this strategy, then it will sell your highest value assets first, using capital gains tax exposure as a tie-breaker.
+An interesting behavior of the 'Try to Avoid Selling' strategy is that if you give the cash option a negative sign when invoking this strategy, then it will only sell assets that are above their target, starting with whatever costs the least in capital gains tax.
 
 I invite you to dive into [the code](https://github.com/cfreundlich/portfolio-balancer/tree/main/src/pbal) to understand exactly how these strategies make their suggestions.
 
@@ -94,6 +99,8 @@ I invite you to dive into [the code](https://github.com/cfreundlich/portfolio-ba
 Throughout the process of building this project, I discovered the use of `project.toml` for easy binary creation, finding it more efficient than the traditional `setup.py`. 
 
 However, not all aspects of the development process were smooth sailing. The interaction with Interactive Brokers' (IBKR) Client Portal API proved challenging. While the IBKR web application functioned well for downloading CSV files, their Client Portal, a local app for facilitating API calls, proved to be less user-friendly. It's authentication system and redirects posed significant challenges, proving to be problematic with tools like cURL, Python's request package, or even when trying to log in through a local host browser.
+
+Since then, IBKR has released [an official connector](https://www.interactivebrokers.com/en/trading/ai-integrations.php) for AI assistants, which solved this for me. I now ask Claude to rebalance. It reads my account, runs Portfolio Balancer to decide the trades, and drafts the orders in IBKR. I approve each one myself.
 
 ## A Tool for the Individual Investor
 The creation of Portfolio Balancer is not just the birth of an open-source project but an attempt to democratize investing, making the art of investment accessible to everyone, from the novice to the experienced trader. It signals a shift towards a more stable and calculated investing strategy, making wealth creation not just a privilege of the rich, but a right of every individual.
